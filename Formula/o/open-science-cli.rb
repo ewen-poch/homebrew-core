@@ -84,15 +84,8 @@ class OpenScienceCli < Formula
         system "patchelf", "--add-rpath", formula_opt_lib("openssl@3"), engine
       end
     end
-    (bin/"open-science").write_env_script formula_opt_bin("node")/"node", libexec/"cli.mjs", {}
-  end
-
-  service do
-    run [formula_opt_bin("node")/"node", opt_libexec/"out/backend/index.cjs", "--serve=44100"]
-    environment_variables PATH: std_service_path_env
-    keep_alive successful_exit: false
-    log_path var/"log/open-science.log"
-    error_log_path var/"log/open-science.log"
+    chmod 0755, libexec/"cli.mjs"
+    bin.install_symlink libexec/"cli.mjs" => "open-science"
   end
 
   test do
