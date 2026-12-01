@@ -54,6 +54,21 @@ jobs:
           brew test-bot --testing-formulae=open-science-cli \
             --added-formulae=open-science-cli --deleted-formulae= \
             --only-formulae --junit --only-json-tab --skip-dependents
+      - name: Inspect the query engine in the installed bottle
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          engines=("$(brew --prefix open-science-cli)"/libexec/resources/prisma-client/libquery_engine-*.so.node)
+          (( ${#engines[@]} > 0 ))
+          openssl_lib="$(realpath "$(brew --prefix openssl@3)/lib")"
+          for engine in "${engines[@]}"; do
+            readelf -d "$engine" | grep -E 'NEEDED|RUNPATH|RPATH'
+            resolved="$(env -u LD_LIBRARY_PATH ldd "$engine")"
+            for library in libssl.so.3 libcrypto.so.3; do
+              actual="$(awk -v lib="$library" '$1 == lib { print $3 }' <<< "$resolved")"
+              test "$(realpath "$actual")" = "$(realpath "$openssl_lib/$library")"
+            done
+          done
       - name: Collect logs
         if: always()
         run: |

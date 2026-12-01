@@ -1,8 +1,9 @@
 class OpenScienceCli < Formula
   desc "AI research workbench for reproducible science"
   homepage "https://github.com/aipoch/open-science"
-  url "https://github.com/aipoch/open-science/archive/refs/tags/v1.3.5.tar.gz"
-  sha256 "8a44e8e68bf2a8b85c0dcf685301775d1e806d1e42c87d2b64efcd019c1303b9"
+  url "https://github.com/ewen-poch/open-science/archive/c5e6d9bf88b3c4ab0f67a2b5a37d7dc8a7a6b70f.tar.gz"
+  version "1.3.5"
+  sha256 "a6147d7fcdcc234fb59a07bab37679c8ed1b77c4e86c33d36589a1f43faf8a82"
   license "Apache-2.0"
 
   depends_on "pkgconf" => :build
@@ -33,12 +34,6 @@ class OpenScienceCli < Formula
   resource "node-addon-api" do
     url "https://registry.npmjs.org/node-addon-api/-/node-addon-api-8.9.2.tgz"
     sha256 "4cd65698541b19a33f798f1dc25c02c6ed1c9d7749b8824b1a1ccecdd197c8ea"
-  end
-
-  patch do
-    url "https://github.com/ewen-poch/open-science/commit/15d0c2aeaaa659ede4a67f361015f41c0c8b24eb.patch?full_index=1"
-    sha256 "73291daf20e37087cfe12aa019bf4bf4b870348881605c0d4984bddf6c68b7b4"
-    type :unofficial
   end
 
   # The backend integration test listens on localhost.
