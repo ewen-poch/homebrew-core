@@ -22,6 +22,7 @@ class OpenScienceCli < Formula
     depends_on "dbus"
     depends_on "libsecret"
     depends_on "openssl@3"
+    depends_on "zlib-ng-compat"
 
     resource "prisma-engines" do
       url "https://github.com/prisma/prisma-engines/archive/c2990dca591cba766e3b7ef5d9e8a84796e47ab7.tar.gz"
@@ -47,10 +48,10 @@ class OpenScienceCli < Formula
     resource("prisma-engines").stage buildpath/"prisma-engines"
     cd "prisma-engines" do
       # metrics 0.23.1 fixes the recorder lifetime error on current Rust.
-      inreplace "Cargo.lock" do |lock|
-        lock.sub! "name = \"metrics\"\nversion = \"0.23.0\"", "name = \"metrics\"\nversion = \"0.23.1\""
-        lock.sub! "884adb57038347dfbaf2d5065887b6cf4312330dc8e94bc30a1a839bd79d3261",
-                  "3045b4193fbdc5b5681f32f11070da9be3609f189a79f3390706d42587f46bb5"
+      inreplace "Cargo.lock" do |s|
+        s.sub! "name = \"metrics\"\nversion = \"0.23.0\"", "name = \"metrics\"\nversion = \"0.23.1\""
+        s.sub! "884adb57038347dfbaf2d5065887b6cf4312330dc8e94bc30a1a839bd79d3261",
+               "3045b4193fbdc5b5681f32f11070da9be3609f189a79f3390706d42587f46bb5"
       end
       system "cargo", "fetch", *std_cargo_fetch_args
     end
