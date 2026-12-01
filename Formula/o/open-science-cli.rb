@@ -17,7 +17,6 @@ class OpenScienceCli < Formula
   end
 
   on_linux do
-    depends_on "patchelf" => :build
     depends_on "dbus"
     depends_on "libsecret"
     depends_on "openssl@3"
@@ -75,14 +74,6 @@ class OpenScienceCli < Formula
     if OS.linux?
       # Homebrew uses glibc; the optional musl Canvas binary is not loadable here.
       rm_r libexec/"node_modules/@napi-rs/canvas-linux-#{arch}-musl"
-
-      engines = libexec.glob("resources/prisma-client/libquery_engine-*.so.node")
-      raise "No staged Prisma engine found" if engines.empty?
-
-      # The released Prisma engines link to OpenSSL 3, independently of Node's OpenSSL.
-      engines.each do |engine|
-        system "patchelf", "--add-rpath", formula_opt_lib("openssl@3"), engine
-      end
     end
     chmod 0755, libexec/"cli.mjs"
     bin.install_symlink libexec/"cli.mjs" => "open-science"
