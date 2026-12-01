@@ -1,9 +1,18 @@
 class OpenScienceCli < Formula
   desc "AI research workbench for reproducible science"
   homepage "https://github.com/aipoch/open-science"
-  url "https://github.com/aipoch/open-science/archive/refs/tags/v1.3.5.tar.gz"
-  sha256 "8a44e8e68bf2a8b85c0dcf685301775d1e806d1e42c87d2b64efcd019c1303b9"
   license "Apache-2.0"
+
+  stable do
+    url "https://github.com/aipoch/open-science/archive/refs/tags/v1.3.5.tar.gz"
+    sha256 "8a44e8e68bf2a8b85c0dcf685301775d1e806d1e42c87d2b64efcd019c1303b9"
+
+    patch do
+      url "https://github.com/ewen-poch/open-science/commit/15d0c2aeaaa659ede4a67f361015f41c0c8b24eb.patch?full_index=1"
+      sha256 "73291daf20e37087cfe12aa019bf4bf4b870348881605c0d4984bddf6c68b7b4"
+      type :backport
+    end
+  end
 
   depends_on "pkgconf" => :build
   depends_on "python@3.15" => :build
@@ -17,10 +26,16 @@ class OpenScienceCli < Formula
   end
 
   on_linux do
-    depends_on "patchelf" => :build
+    depends_on "rust" => :build
     depends_on "dbus"
     depends_on "libsecret"
     depends_on "openssl@3"
+
+    resource "prisma-engines" do
+      url "https://github.com/prisma/prisma-engines/archive/c2990dca591cba766e3b7ef5d9e8a84796e47ab7.tar.gz"
+      version "c2990dca591cba766e3b7ef5d9e8a84796e47ab7"
+      sha256 "588e7a91d67996daf75009a6f684685045d8579eeff1841b8b0aa0c640556708"
+    end
   end
 
   # Sharp requires these headers when building against Homebrew vips.
@@ -35,6 +50,12 @@ class OpenScienceCli < Formula
   def fetch
     system "npm", "ci", *std_npm_args(prefix: false)
     system "node", "node_modules/prisma/build/index.js", "generate"
+    return unless OS.linux?
+
+    resource("prisma-engines").stage buildpath/"prisma-engines"
+    cd "prisma-engines" do
+      system "cargo", "fetch", *std_cargo_fetch_args
+    end
   end
 
   def install
@@ -55,20 +76,24 @@ class OpenScienceCli < Formula
     arch = Hardware::CPU.arm? ? "arm64" : "x64"
     (buildpath/"resources/bin"/platform/arch).mkpath
     ln_s formula_opt_bin("micromamba")/"micromamba", buildpath/"resources/bin"/platform/arch/"micromamba"
+    ENV["OPEN_SCIENCE_BUILD_NATIVE_FROM_SOURCE"] = "1"
+    if OS.linux?
+      cd "prisma-engines" do
+        ENV["GIT_HASH"] = resource("prisma-engines").version.to_s
+        ENV["OPENSSL_DIR"] = formula_opt_prefix("openssl@3")
+        ENV["CARGO_PROFILE_RELEASE_LTO"] = "thin"
+        system "cargo", "rustc", "--release", "--frozen", "--package", "query-engine-node-api",
+               "--", "-C", "link-arg=-Wl,-rpath,#{formula_opt_lib("openssl@3")}"
+        cp "target/release/libquery_engine.so", buildpath/"libquery_engine.node"
+      end
+      ENV["PRISMA_QUERY_ENGINE_LIBRARY"] = buildpath/"libquery_engine.node"
+    end
     system "npm", "run", "stage:backend"
     libexec.install (buildpath/"out/standalone").children
 
     if OS.linux?
       # Homebrew uses glibc; the optional musl Canvas binary is not loadable here.
       rm_r libexec/"node_modules/@napi-rs/canvas-linux-#{arch}-musl"
-
-      engines = libexec.glob("resources/prisma-client/libquery_engine-*.so.node")
-      raise "No staged Prisma engine found" if engines.empty?
-
-      # The released Prisma engines link to OpenSSL 3, independently of Node's OpenSSL.
-      engines.each do |engine|
-        system "patchelf", "--add-rpath", formula_opt_lib("openssl@3"), engine
-      end
     end
     chmod 0755, libexec/"cli.mjs"
     bin.install_symlink libexec/"cli.mjs" => "open-science"

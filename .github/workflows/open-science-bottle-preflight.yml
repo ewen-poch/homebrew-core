@@ -23,7 +23,7 @@ jobs:
     container:
       image: ghcr.io/homebrew/brew:main
       options: --init --user linuxbrew
-    timeout-minutes: 60
+    timeout-minutes: 120
     defaults:
       run:
         shell: /bin/bash -euo pipefail {0}
