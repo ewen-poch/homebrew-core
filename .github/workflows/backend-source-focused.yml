@@ -1,0 +1,22 @@
+name: Standalone build regression tests
+on:
+  push:
+    branches: [ci/verify-backend-build-tests]
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'ewen-poch/homebrew-core'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ewen-poch/open-science
+          ref: 15d0c2aeaaa659ede4a67f361015f41c0c8b24eb
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - run: node scripts/ci/npm-ci.mjs
+      - run: npx vitest run scripts/native-components.test.ts scripts/backend-dependencies.test.ts
