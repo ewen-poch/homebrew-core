@@ -45,31 +45,17 @@ class OpenScienceCli < Formula
 
     (buildpath/"node_modules/node-addon-api").install resource("node-addon-api")
     system "node", "node_modules/patch-package/index.js", "--error-on-fail"
-    system "node", "scripts/build-pi-acp.mjs"
-    system "npm", "run", "build:packages"
-
-    %w[process-tree-native safe-file-publisher-native].each do |name|
-      system "node", "node_modules/node-gyp/bin/node-gyp.js", "rebuild",
-             "--directory", "packages/#{name}"
-    end
-
     rm_r(buildpath.glob("node_modules/@img/sharp-*"))
     cd "node_modules/sharp" do
       system "npm", "run", "build"
       rm_r((Pathname.pwd/"src/build/Release").children.reject { |path| path.extname == ".node" })
     end
 
-    system "node", "node_modules/node-gyp/bin/node-gyp.js", "rebuild",
-           "--directory", "packages/credential-identity-probe-native",
-           "--", "-Dbuild_node_secret=1"
-    system "node", "scripts/build-backend.mjs"
-    system "npm", "run", "build:web:compiled"
-
     platform = OS.mac? ? "mac" : "linux"
     arch = Hardware::CPU.arm? ? "arm64" : "x64"
     (buildpath/"resources/bin"/platform/arch).mkpath
     ln_s formula_opt_bin("micromamba")/"micromamba", buildpath/"resources/bin"/platform/arch/"micromamba"
-    system "node", "scripts/stage-backend.mjs"
+    system "npm", "run", "stage:backend"
     libexec.install (buildpath/"out/standalone").children
 
     if OS.linux?
